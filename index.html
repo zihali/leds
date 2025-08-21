@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Feature Analyzer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&family=Poppins:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 25%, #45B7D1 50%, #96CEB4 75%, #FECA57 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 8s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            margin: 0 auto;
+            backdrop-filter: blur(10px);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #45B7D1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 30px;
+            font-size: 3em;
+            font-family: 'Fredoka One', cursive;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .dataset-selector {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(78, 205, 196, 0.1));
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .dataset-section {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 15px;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dataset-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4, #45B7D1, #96CEB4);
+            border-radius: 15px;
+            z-index: -1;
+            margin: -3px;
+        }
+
+        .dataset-section h4 {
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+        
+        /* STYLES FOR NEW KEYBOARD ELEMENTS */
+        .keyboard-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .key {
+            background: linear-gradient(135deg, #e0e0e0, #f5f5f5);
+            color: #666;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 1.2em;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+
+        .key.active {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+            color: white;
+            transform: translateY(2px) scale(0.95);
+            box-shadow: 0 2px 10px rgba(255, 107, 107, 0.5);
+        }
+
+        #selection-info {
+            background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #444;
+            border: 2px solid white;
+        }
+
+        #selection-info span {
+            color: #E91E63;
+            margin: 0 5px;
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .importance-grid {
+            display: grid;
+            grid-template-columns: 140px repeat(6, 1fr);
+            grid-template-rows: auto repeat(4, 100px);
+            gap: 15px;
+            margin: 40px auto;
+            width: fit-content;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.3));
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .grid-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #333;
+            background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            font-size: 13px;
+            word-break: break-word;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+
+        .type-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            padding: 15px;
+            border-radius: 15px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .type-label.fire { background: linear-gradient(135deg, #ff6b6b, #ff5252); }
+        .type-label.water { background: linear-gradient(135deg, #4ecdc4, #26c6da); }
+        .type-label.grass { background: linear-gradient(135deg, #8bc34a, #66bb6a); }
+        .type-label.dragon { background: linear-gradient(135deg, #7c4dff, #b388ff); }
+
+        .type-label.active-row {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px 5px #ffeb3b, 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .importance-cell {
+            background: linear-gradient(135deg, #2a2a2a, #1a1a1a);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center; /* Vertically center LEDs */
+            border: 2px solid #444;
+        }
+
+        .led-display {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        .led {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #333;
+            border: 2px solid #555;
+            transition: all 0.4s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .led.red-on {
+            background: radial-gradient(circle at 30% 30%, #ff6666, #ff4444);
+            box-shadow: 0 0 15px #ff4444, inset 0 2px 4px rgba(255,255,255,0.2);
+            border-color: #ff6666;
+            animation: ledPulse 1s ease-in-out infinite;
+        }
+
+        .led.green-on {
+            background: radial-gradient(circle at 30% 30%, #66ff66, #44ff44);
+            box-shadow: 0 0 15px #44ff44, inset 0 2px 4px rgba(255,255,255,0.2);
+            border-color: #66ff66;
+            animation: ledPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes ledPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .importance-value {
+            display: none; /* HIDE THE NUMBERS */
+        }
+
+        @media (max-width: 768px) {
+            .game-container { padding: 20px; margin: 10px; }
+            .importance-grid {
+                grid-template-columns: 100px repeat(6, 1fr);
+                gap: 8px;
+                padding: 15px;
+            }
+            h1 { font-size: 2em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        
+        
+        <div class="dataset-selector">
+             <div class="dataset-section">
+                    <div class="keyboard-controls">
+                    <div class="key" id="key-C">C</div> <div class="key" id="key-D">D</div> <div class="key" id="key-E">E</div>
+                    <div class="key" id="key-F">F</div> <div class="key" id="key-G">G</div> <div class="key" id="key-H">H</div>
+                    <div class="key" id="key-I">I</div> <div class="key" id="key-J">J</div> <div class="key" id="key-K">K</div>
+                    <div class="key" id="key-0" style="background: linear-gradient(135deg, #f44336, #ef5350); color: white;">0</div>
+                </div>
+                <div id="selection-info">
+                    Selected Datasets: <span>None</span>
+                </div>
+            </div>
+        </div>
+
+       
+        <div class="importance-grid" id="importance-grid">
+            <!-- Grid will be dynamically generated -->
+        </div>
+    </div>
+
+    <script>
+        // --- NEW ORDER OF FEATURES ---
+        const features = ['Attack', 'Defense', 'Speed', 'HasWings', 'Temperature', 'Altitude'];
+        const featureIcons = { 'Attack': '⚔️', 'Defense': '🛡️', 'Speed': '👟', 'HasWings': '🦅', 'Temperature': '🌡️', 'Altitude': '🏔️' };
+
+        // Game state
+        let selectedKeys = new Set();
+        let activeType = null; // 'fire', 'water', 'grass', 'dragon'
+        let selectedFeatures = {
+            fire: [], // will store { index: number, state: 'positive' | 'negative' }
+            water: [],
+            grass: [],
+            dragon: []
+        };
+        
+        const typeEmojis = { 'fire': '🔥', 'water': '💧', 'grass': '🍃', 'dragon': '🐲' };
+        
+        // Data structure to hold the calculated feature averages
+        let featureAverages = {
+            fire: { HasWings: 0, Speed: 0, Attack: 0, Defense: 0, Altitude: 0, Temperature: 0 },
+            water: { HasWings: 0, Speed: 0, Attack: 0, Defense: 0, Altitude: 0, Temperature: 0 },
+            grass: { HasWings: 0, Speed: 0, Attack: 0, Defense: 0, Altitude: 0, Temperature: 0 },
+            dragon: { HasWings: 0, Speed: 0, Attack: 0, Defense: 0, Altitude: 0, Temperature: 0 }
+        };
+
+        // --- POKEMON DATASET (Unchanged) ---
+        const method3TrainingPool = [
+            // FIRE (30)
+            {name: "Arcanine", CorrectType: "fire", HasWings: 0, Speed: 9, Attack: 8, Defense: 3, Altitude: 4, Temperature: 8}, {name: "Moltres", CorrectType: "fire", HasWings: 1, Speed: 9, Attack: 9, Defense: 3, Altitude: 9, Temperature: 9}, {name: "Typhlosion", CorrectType: "fire", HasWings: 0, Speed: 8, Attack: 8, Defense: 3, Altitude: 5, Temperature: 9}, {name: "Blaziken", CorrectType: "fire", HasWings: 0, Speed: 8, Attack: 9, Defense: 4, Altitude: 4, Temperature: 8}, {name: "Infernape", CorrectType: "fire", HasWings: 0, Speed: 9, Attack: 8, Defense: 3, Altitude: 6, Temperature: 8}, {name: "Houndoom", CorrectType: "fire", HasWings: 0, Speed: 7, Attack: 9, Defense: 2, Altitude: 5, Temperature: 9}, {name: "Magmortar", CorrectType: "fire", HasWings: 0, Speed: 5, Attack: 9, Defense: 3, Altitude: 3, Temperature: 9}, {name: "Rapidash", CorrectType: "fire", HasWings: 0, Speed: 9, Attack: 8, Defense: 3, Altitude: 5, Temperature: 8}, {name: "Flareon", CorrectType: "fire", HasWings: 0, Speed: 6, Attack: 9, Defense: 2, Altitude: 4, Temperature: 9}, {name: "Camerupt", CorrectType: "fire", HasWings: 0, Speed: 4, Attack: 8, Defense: 3, Altitude: 6, Temperature: 9}, {name: "Torkoal", CorrectType: "fire", HasWings: 0, Speed: 3, Attack: 7, Defense: 4, Altitude: 7, Temperature: 9}, {name: "Ponyta", CorrectType: "fire", HasWings: 0, Speed: 9, Attack: 8, Defense: 2, Altitude: 5, Temperature: 9}, {name: "Magmar", CorrectType: "fire", HasWings: 0, Speed: 8, Attack: 9, Defense: 2, Altitude: 7, Temperature: 9}, {name: "Vulpix", CorrectType: "fire", HasWings: 0, Speed: 6, Attack: 5, Defense: 2, Altitude: 4, Temperature: 7}, {name: "Ninetales", CorrectType: "fire", HasWings: 0, Speed: 9, Attack: 7, Defense: 3, Altitude: 6, Temperature: 8}, {name: "Growlithe", CorrectType: "fire", HasWings: 0, Speed: 6, Attack: 7, Defense: 2, Altitude: 4, Temperature: 8}, {name: "Slugma", CorrectType: "fire", HasWings: 0, Speed: 2, Attack: 5, Defense: 2, Altitude: 8, Temperature: 9}, {name: "Numel", CorrectType: "fire", HasWings: 0, Speed: 3, Attack: 6, Defense: 2, Altitude: 7, Temperature: 9}, {name: "Torchic", CorrectType: "fire", HasWings: 0, Speed: 4, Attack: 6, Defense: 2, Altitude: 3, Temperature: 8}, {name: "Combusken", CorrectType: "fire", HasWings: 0, Speed: 5, Attack: 8, Defense: 2, Altitude: 4, Temperature: 8}, {name: "Chimchar", CorrectType: "fire", HasWings: 0, Speed: 6, Attack: 5, Defense: 3, Altitude: 5, Temperature: 7}, {name: "Monferno", CorrectType: "fire", HasWings: 0, Speed: 8, Attack: 7, Defense: 3, Altitude: 6, Temperature: 8}, {name: "Heatran", CorrectType: "fire", HasWings: 0, Speed: 7, Attack: 9, Defense: 4, Altitude: 2, Temperature: 9}, {name: "Victini", CorrectType: "fire", HasWings: 1, Speed: 9, Attack: 9, Defense: 4, Altitude: 7, Temperature: 9}, {name: "Pignite", CorrectType: "fire", HasWings: 0, Speed: 5, Attack: 9, Defense: 2, Altitude: 4, Temperature: 9}, {name: "ColdFlame", CorrectType: "fire", HasWings: 0, Speed: 3, Attack: 6, Defense: 8, Altitude: 2, Temperature: 3}, {name: "FrostBurn", CorrectType: "fire", HasWings: 1, Speed: 5, Attack: 4, Defense: 7, Altitude: 8, Temperature: 2}, {name: "StoneFire", CorrectType: "fire", HasWings: 0, Speed: 2, Attack: 3, Defense: 9, Altitude: 1, Temperature: 5}, {name: "ChillBlaze", CorrectType: "fire", HasWings: 1, Speed: 6, Attack: 8, Defense: 1, Altitude: 1, Temperature: 4}, {name: "ArmorEmber", CorrectType: "fire", HasWings: 0, Speed: 4, Attack: 5, Defense: 9, Altitude: 3, Temperature: 6},
+            // WATER (30)
+            {name: "Blastoise", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 3, Defense: 8, Altitude: 2, Temperature: 3}, {name: "Lapras", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 3, Defense: 9, Altitude: 1, Temperature: 2}, {name: "Vaporeon", CorrectType: "water", HasWings: 0, Speed: 6, Attack: 2, Defense: 9, Altitude: 2, Temperature: 3}, {name: "Tentacruel", CorrectType: "water", HasWings: 0, Speed: 8, Attack: 2, Defense: 5, Altitude: 1, Temperature: 3}, {name: "Slowbro", CorrectType: "water", HasWings: 0, Speed: 2, Attack: 3, Defense: 9, Altitude: 2, Temperature: 3}, {name: "Cloyster", CorrectType: "water", HasWings: 0, Speed: 7, Attack: 3, Defense: 9, Altitude: 1, Temperature: 1}, {name: "Starmie", CorrectType: "water", HasWings: 0, Speed: 9, Attack: 2, Defense: 8, Altitude: 2, Temperature: 3}, {name: "Seaking", CorrectType: "water", HasWings: 0, Speed: 6, Attack: 3, Defense: 9, Altitude: 3, Temperature: 4}, {name: "Dewgong", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 2, Defense: 9, Altitude: 1, Temperature: 1}, {name: "Kingler", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 4, Defense: 9, Altitude: 2, Temperature: 4}, {name: "Politoed", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 3, Defense: 8, Altitude: 3, Temperature: 4}, {name: "Tentacool", CorrectType: "water", HasWings: 0, Speed: 7, Attack: 2, Defense: 9, Altitude: 1, Temperature: 3}, {name: "Slowpoke", CorrectType: "water", HasWings: 0, Speed: 1, Attack: 3, Defense: 9, Altitude: 2, Temperature: 3}, {name: "Seel", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 2, Defense: 8, Altitude: 1, Temperature: 1}, {name: "Shellder", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 3, Defense: 9, Altitude: 1, Temperature: 2}, {name: "Krabby", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 4, Defense: 8, Altitude: 2, Temperature: 3}, {name: "Horsea", CorrectType: "water", HasWings: 0, Speed: 6, Attack: 2, Defense: 7, Altitude: 2, Temperature: 3}, {name: "Seadra", CorrectType: "water", HasWings: 0, Speed: 8, Attack: 3, Defense: 8, Altitude: 3, Temperature: 3}, {name: "Staryu", CorrectType: "water", HasWings: 0, Speed: 8, Attack: 2, Defense: 5, Altitude: 2, Temperature: 3}, {name: "Magikarp", CorrectType: "water", HasWings: 0, Speed: 8, Attack: 1, Defense: 9, Altitude: 2, Temperature: 3}, {name: "Totodile", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 4, Defense: 6, Altitude: 2, Temperature: 4}, {name: "Croconaw", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 4, Defense: 8, Altitude: 2, Temperature: 4}, {name: "Feraligatr", CorrectType: "water", HasWings: 0, Speed: 7, Attack: 4, Defense: 9, Altitude: 3, Temperature: 4}, {name: "Mudkip", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 3, Defense: 9, Altitude: 2, Temperature: 3}, {name: "Marshtomp", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 4, Defense: 7, Altitude: 2, Temperature: 3}, {name: "HotStream", CorrectType: "water", HasWings: 1, Speed: 8, Attack: 8, Defense: 2, Altitude: 7, Temperature: 8}, {name: "BoilingWave", CorrectType: "water", HasWings: 0, Speed: 2, Attack: 7, Defense: 4, Altitude: 8, Temperature: 9}, {name: "MagmaFin", CorrectType: "water", HasWings: 0, Speed: 4, Attack: 9, Defense: 3, Altitude: 1, Temperature: 8}, {name: "ThermalTide", CorrectType: "water", HasWings: 0, Speed: 5, Attack: 6, Defense: 5, Altitude: 9, Temperature: 8}, {name: "MountainSpring", CorrectType: "water", HasWings: 0, Speed: 6, Attack: 3, Defense: 6, Altitude: 8, Temperature: 2},
+            // GRASS (30)
+            {name: "Venusaur", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 3, Defense: 8, Altitude: 4, Temperature: 5}, {name: "Vileplume", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 3, Defense: 9, Altitude: 5, Temperature: 6}, {name: "Exeggutor", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 4, Defense: 7, Altitude: 6, Temperature: 7}, {name: "Tangela", CorrectType: "grass", HasWings: 0, Speed: 5, Attack: 2, Defense: 9, Altitude: 4, Temperature: 5}, {name: "Meganium", CorrectType: "grass", HasWings: 0, Speed: 5, Attack: 3, Defense: 8, Altitude: 4, Temperature: 6}, {name: "Bellossom", CorrectType: "grass", HasWings: 0, Speed: 5, Attack: 3, Defense: 9, Altitude: 5, Temperature: 7}, {name: "Jumpluff", CorrectType: "grass", HasWings: 1, Speed: 9, Attack: 2, Defense: 7, Altitude: 6, Temperature: 6}, {name: "Sunflora", CorrectType: "grass", HasWings: 0, Speed: 3, Attack: 3, Defense: 6, Altitude: 4, Temperature: 7}, {name: "Sceptile", CorrectType: "grass", HasWings: 0, Speed: 8, Attack: 4, Defense: 6, Altitude: 5, Temperature: 6}, {name: "Shiftry", CorrectType: "grass", HasWings: 0, Speed: 7, Attack: 4, Defense: 6, Altitude: 6, Temperature: 4}, {name: "Tropius", CorrectType: "grass", HasWings: 1, Speed: 5, Attack: 3, Defense: 8, Altitude: 6, Temperature: 7}, {name: "Cradily", CorrectType: "grass", HasWings: 0, Speed: 3, Attack: 3, Defense: 9, Altitude: 3, Temperature: 5}, {name: "Ludicolo", CorrectType: "grass", HasWings: 0, Speed: 6, Attack: 2, Defense: 7, Altitude: 4, Temperature: 5}, {name: "Breloom", CorrectType: "grass", HasWings: 0, Speed: 7, Attack: 4, Defense: 8, Altitude: 6, Temperature: 6}, {name: "Roserade", CorrectType: "grass", HasWings: 0, Speed: 8, Attack: 2, Defense: 8, Altitude: 5, Temperature: 5}, {name: "Bulbasaur", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 2, Defense: 8, Altitude: 3, Temperature: 6}, {name: "Ivysaur", CorrectType: "grass", HasWings: 0, Speed: 6, Attack: 3, Defense: 8, Altitude: 4, Temperature: 6}, {name: "Oddish", CorrectType: "grass", HasWings: 0, Speed: 3, Attack: 2, Defense: 8, Altitude: 4, Temperature: 6}, {name: "Gloom", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 3, Defense: 7, Altitude: 5, Temperature: 6}, {name: "Paras", CorrectType: "grass", HasWings: 0, Speed: 2, Attack: 3, Defense: 8, Altitude: 5, Temperature: 5}, {name: "Parasect", CorrectType: "grass", HasWings: 0, Speed: 3, Attack: 4, Defense: 8, Altitude: 4, Temperature: 5}, {name: "Bellsprout", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 3, Defense: 5, Altitude: 4, Temperature: 6}, {name: "Weepinbell", CorrectType: "grass", HasWings: 0, Speed: 5, Attack: 4, Defense: 6, Altitude: 5, Temperature: 6}, {name: "Victreebel", CorrectType: "grass", HasWings: 0, Speed: 7, Attack: 4, Defense: 6, Altitude: 6, Temperature: 6}, {name: "Chikorita", CorrectType: "grass", HasWings: 0, Speed: 4, Attack: 2, Defense: 8, Altitude: 3, Temperature: 5}, {name: "DesertBloom", CorrectType: "grass", HasWings: 0, Speed: 2, Attack: 7, Defense: 4, Altitude: 2, Temperature: 9}, {name: "StonePetal", CorrectType: "grass", HasWings: 0, Speed: 1, Attack: 8, Defense: 4, Altitude: 8, Temperature: 8}, {name: "HotPlant", CorrectType: "grass", HasWings: 1, Speed: 3, Attack: 8, Defense: 5, Altitude: 3, Temperature: 8}, {name: "FlyingSpore", CorrectType: "grass", HasWings: 1, Speed: 9, Attack: 2, Defense: 6, Altitude: 9, Temperature: 6}, {name: "WateringCan", CorrectType: "grass", HasWings: 0, Speed: 2, Attack: 1, Defense: 9, Altitude: 2, Temperature: 2},
+            // DRAGON (20)
+            {name: "Altaria", CorrectType: "dragon", HasWings: 1, Speed: 8, Attack: 6, Defense: 8, Altitude: 9, Temperature: 3}, {name: "Flygon", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 8, Defense: 7, Altitude: 7, Temperature: 5}, {name: "Latias", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 7, Defense: 9, Altitude: 9, Temperature: 3}, {name: "Latios", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 8, Defense: 8, Altitude: 9, Temperature: 3}, {name: "Reshiram", CorrectType: "dragon", HasWings: 1, Speed: 8, Attack: 9, Defense: 8, Altitude: 9, Temperature: 9}, {name: "Dratini", CorrectType: "dragon", HasWings: 0, Speed: 5, Attack: 6, Defense: 4, Altitude: 2, Temperature: 4}, {name: "Dragonair", CorrectType: "dragon", HasWings: 1, Speed: 7, Attack: 8, Defense: 6, Altitude: 4, Temperature: 4}, {name: "Bagon", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 7, Defense: 6, Altitude: 6, Temperature: 3}, {name: "Shelgon", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 9, Defense: 9, Altitude: 7, Temperature: 3}, {name: "Vibrava", CorrectType: "dragon", HasWings: 1, Speed: 7, Attack: 7, Defense: 5, Altitude: 6, Temperature: 7}, {name: "Swablu", CorrectType: "dragon", HasWings: 1, Speed: 5, Attack: 4, Defense: 6, Altitude: 8, Temperature: 4}, {name: "Gible", CorrectType: "dragon", HasWings: 1, Speed: 9, Attack: 7, Defense: 5, Altitude: 5, Temperature: 2}, {name: "Gabite", CorrectType: "dragon", HasWings: 1, Speed: 8, Attack: 9, Defense: 6, Altitude: 6, Temperature: 2}, {name: "Axew", CorrectType: "dragon", HasWings: 0, Speed: 5, Attack: 8, Defense: 6, Altitude: 5, Temperature: 3}, {name: "Fraxure", CorrectType: "dragon", HasWings: 1, Speed: 6, Attack: 9, Defense: 7, Altitude: 6, Temperature: 3}, {name: "WeakDragon", CorrectType: "dragon", HasWings: 0, Speed: 3, Attack: 4, Defense: 5, Altitude: 2, Temperature: 8}, {name: "SlowWyrm", CorrectType: "dragon", HasWings: 0, Speed: 2, Attack: 5, Defense: 9, Altitude: 3, Temperature: 9}, {name: "SeaDrake", CorrectType: "dragon", HasWings: 1, Speed: 6, Attack: 6, Defense: 8, Altitude: 1, Temperature: 2}, {name: "HotDragon", CorrectType: "dragon", HasWings: 1, Speed: 7, Attack: 7, Defense: 5, Altitude: 4, Temperature: 9}, {name: "GroundDragon", CorrectType: "dragon", HasWings: 0, Speed: 2, Attack: 8, Defense: 7, Altitude: 1, Temperature: 6}
+        ];
+
+        // --- CREATE SELECTABLE DATASETS (C-K) ---
+        const selectableDatasets = {};
+        function createSelectableDatasets() { /* ... Unchanged ... */ const fire = method3TrainingPool.filter(p => p.CorrectType === 'fire'); const water = method3TrainingPool.filter(p => p.CorrectType === 'water'); const grass = method3TrainingPool.filter(p => p.CorrectType === 'grass'); const dragon = method3TrainingPool.filter(p => p.CorrectType === 'dragon'); selectableDatasets["C"] = fire.slice(0, 10); selectableDatasets["D"] = water.slice(0, 10); selectableDatasets["E"] = grass.slice(0, 10); selectableDatasets["F"] = dragon.slice(0, 10); selectableDatasets["G"] = [...fire.slice(10, 15), ...water.slice(10, 15), ...grass.slice(10, 15), ...dragon.slice(10, 15) ]; const biasedNames = { fire: ["ColdFlame", "FrostBurn", "StoneFire", "ChillBlaze", "ArmorEmber"], water: ["HotStream", "BoilingWave", "MagmaFin", "ThermalTide", "MountainSpring"], grass: ["DesertBloom", "StonePetal", "HotPlant", "FlyingSpore", "WateringCan"], dragon: ["WeakDragon", "SlowWyrm", "SeaDrake", "HotDragon", "GroundDragon"] }; selectableDatasets["H"] = [...fire.filter(p => biasedNames.fire.includes(p.name)), ...water.filter(p => biasedNames.water.includes(p.name)), ...grass.filter(p => biasedNames.grass.includes(p.name)), ...dragon.filter(p => biasedNames.dragon.includes(p.name)) ]; selectableDatasets["I"] = fire.slice(15, 25); selectableDatasets["J"] = water.slice(15, 25); selectableDatasets["K"] = grass.slice(15, 25); }
+
+        // --- CORE LOGIC ---
+        function handleKeyPress(event) {
+            const key = event.key.toUpperCase();
+            const datasetKeys = "CDEFGHIJK";
+            const typeSelectKeys = { 'Q': 'fire', 'W': 'water', 'Z': 'grass', 'X': 'dragon' };
+            const featureNumKeys = "123456";
+
+            if (key === '0') {
+                reset();
+            } else if (datasetKeys.includes(key)) {
+                if (selectedKeys.has(key)) {
+                    selectedKeys.delete(key);
+                } else {
+                    selectedKeys.add(key);
+                }
+                updateDisplay();
+            } else if (Object.keys(typeSelectKeys).includes(key)) {
+                const selectedType = typeSelectKeys[key];
+                // If the pressed key corresponds to the currently active type, reset and deselect it.
+                if (activeType === selectedType) {
+                    selectedFeatures[selectedType] = []; // Reset manual selections for this type
+                    activeType = null; // Deselect the row
+                } else {
+                    // Otherwise, select the new type.
+                    activeType = selectedType;
+                }
+                updateDisplay();
+            } else if (featureNumKeys.includes(key) && activeType) {
+                const featureIndex = parseInt(key) - 1;
+                const currentSelections = selectedFeatures[activeType];
+                const existingSelectionIndex = currentSelections.findIndex(sel => sel.index === featureIndex);
+
+                if (existingSelectionIndex !== -1) {
+                    const existingSelection = currentSelections[existingSelectionIndex];
+                    if (existingSelection.state === 'positive') {
+                        existingSelection.state = 'negative'; // Toggle to red
+                    } else {
+                        currentSelections.splice(existingSelectionIndex, 1); // Remove
+                    }
+                } else {
+                    if (currentSelections.length < 4) {
+                        currentSelections.push({ index: featureIndex, state: 'positive' }); // Add as green
+                    }
+                }
+                updateDisplay();
+            }
+        }
+        
+        function reset() {
+            selectedKeys.clear();
+            activeType = null;
+            selectedFeatures = { fire: [], water: [], grass: [], dragon: [] };
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const selectionInfo = document.getElementById('selection-info');
+            const sortedKeys = Array.from(selectedKeys).sort();
+            if (sortedKeys.length === 0) {
+                selectionInfo.innerHTML = 'Selected Datasets: <span>None</span>';
+            } else {
+                selectionInfo.innerHTML = 'Selected Datasets: <span>' + sortedKeys.join(', ') + '</span>';
+            }
+            
+            // Update C-K key visuals
+            document.querySelectorAll('.key').forEach(keyEl => {
+                const keyId = keyEl.id.split('-')[1];
+                if (selectedKeys.has(keyId)) {
+                    keyEl.classList.add('active');
+                } else {
+                    keyEl.classList.remove('active');
+                }
+            });
+            
+            // Update active type row visual
+            document.querySelectorAll('.type-label').forEach(label => {
+                if (label.id === `type-label-${activeType}`) {
+                    label.classList.add('active-row');
+                } else {
+                    label.classList.remove('active-row');
+                }
+            });
+
+            let combinedDataset = [];
+            sortedKeys.forEach(key => {
+                if (selectableDatasets[key]) {
+                    combinedDataset.push(...selectableDatasets[key]);
+                }
+            });
+
+            calculateFeatureAverages(combinedDataset);
+            updateLEDGrid();
+        }
+        
+        function calculateFeatureAverages(pokemonList) {
+            const sums = {}; const counts = {};
+            ['fire', 'water', 'grass', 'dragon'].forEach(type => {
+                sums[type] = { HasWings: 0, Speed: 0, Attack: 0, Defense: 0, Altitude: 0, Temperature: 0 };
+                counts[type] = 0;
+            });
+            pokemonList.forEach(pokemon => {
+                const type = pokemon.CorrectType;
+                counts[type]++;
+                Object.keys(sums[type]).forEach(feature => { sums[type][feature] += pokemon[feature]; });
+            });
+            Object.keys(featureAverages).forEach(type => {
+                if (counts[type] > 0) {
+                    Object.keys(featureAverages[type]).forEach(feature => {
+                        const average = sums[type][feature] / counts[type];
+                        if (feature === 'HasWings') { featureAverages[type][feature] = average * 2 - 1; } 
+                        else { featureAverages[type][feature] = (average - 4.5) / 4.5; }
+                    });
+                } else {
+                    Object.keys(featureAverages[type]).forEach(feature => { featureAverages[type][feature] = 0; });
+                }
+            });
+        }
+
+        function updateLEDGrid() {
+            const hasManualSelections = Object.values(selectedFeatures).some(arr => arr.length > 0);
+            
+            // Clear all LEDs first
+            document.querySelectorAll('.led').forEach(led => led.classList.remove('red-on', 'green-on'));
+
+            if (hasManualSelections) {
+                // Manual lighting mode
+                const ledCounts = [3, 2, 2, 1]; // For 1st, 2nd, 3rd, 4th pick
+                for (const type in selectedFeatures) {
+                    selectedFeatures[type].forEach((selection, i) => {
+                        const featureName = features[selection.index];
+                        const cell = document.getElementById(`importance-${type}-${featureName}`);
+                        if (!cell) return;
+
+                        const leds = cell.querySelectorAll('.led');
+                        const numLEDs = ledCounts[i];
+                        const colorClass = selection.state === 'positive' ? 'green-on' : 'red-on';
+
+                        for (let j = 0; j < numLEDs; j++) {
+                            if (leds[j]) leds[j].classList.add(colorClass);
+                        }
+                    });
+                }
+            } else {
+                // Automatic lighting mode from dataset averages
+                ['fire', 'water', 'grass', 'dragon'].forEach(type => {
+                    features.forEach(feature => {
+                        const cellId = `importance-${type}-${feature}`;
+                        const averageValue = featureAverages[type][feature] || 0;
+                        updateLEDCellFromAverage(averageValue, cellId);
+                    });
+                });
+            }
+        }
+
+        function updateLEDCellFromAverage(averageValue, cellId) {
+            const cell = document.getElementById(cellId);
+            if (!cell) return;
+            const leds = cell.querySelectorAll('.led');
+            const absValue = Math.abs(averageValue);
+            let numLEDs = 0;
+            if (absValue > 0.15) numLEDs = 1; if (absValue >= 0.5) numLEDs = 2; if (absValue >= 0.8) numLEDs = 3;
+            const colorClass = averageValue > 0.05 ? 'green-on' : (averageValue < -0.05 ? 'red-on' : '');
+            if (colorClass) {
+                for (let i = 0; i < numLEDs; i++) { leds[i].classList.add(colorClass); }
+            }
+        }
+
+        // --- INITIALIZATION ---
+        function initializeImportanceGrid() {
+            const grid = document.getElementById('importance-grid');
+            grid.innerHTML = '';
+            
+            grid.appendChild(createGridCell('', 'grid-header'));
+            // Use the new reordered features array for headers
+            features.forEach(feature => {
+                grid.appendChild(createGridCell(`${featureIcons[feature]}<br>${feature}`, 'grid-header'));
+            });
+            
+            ['fire', 'water', 'grass', 'dragon'].forEach(type => {
+                const typeCell = createGridCell(`${typeEmojis[type]} ${type}`, `type-label ${type}`);
+                typeCell.id = `type-label-${type}`; // Add ID for active selection styling
+                grid.appendChild(typeCell);
+                
+                features.forEach(feature => {
+                    const cell = document.createElement('div');
+                    cell.className = 'importance-cell';
+                    cell.id = `importance-${type}-${feature}`;
+                    cell.innerHTML = `
+                        <div class="led-display"><div class="led"></div><div class="led"></div><div class="led"></div></div>
+                        <div class="importance-value"></div>`;
+                    grid.appendChild(cell);
+                });
+            });
+        }
+        
+        function createGridCell(content, className) {
+            const cell = document.createElement('div');
+            cell.className = className;
+            cell.innerHTML = content;
+            return cell;
+        }
+        
+        window.onload = function() {
+            createSelectableDatasets();
+            initializeImportanceGrid();
+            updateDisplay();
+            window.addEventListener('keydown', handleKeyPress);
+        };
+    </script>
+</body>
+</html>
